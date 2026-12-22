@@ -1,0 +1,13 @@
+langgraph>=0.2.60
+langgraph-checkpoint-sqlite>=2.0.0
+aiosqlite>=0.20.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pandas>=2.2.0
+python-dotenv>=1.0.1
+pydantic>=2.9.0
+yfinance>=0.2.50
+langchain-openai>=0.2.14
+langchain-google-genai>=2.0.0
+streamlit>=1.40.0
+requests>=2.32.0
