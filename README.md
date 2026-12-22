@@ -16,42 +16,25 @@ A simplified, production-patterned **Financial Data Analysis Agent** built with 
 
 ```mermaid
 flowchart TD
-    UI["Streamlit UI (frontend.py)"] -->|"POST /analyze (SSE)"| API["FastAPI Backend (main.py)"]
-    UI -->|"POST /resume (SSE)"| API
-    API <-->|"AsyncSqliteSaver"| DB[("checkpoints.db")]
+    UI["Streamlit UI (frontend.py)"] <-->|"SSE: /analyze, /resume"| API["FastAPI (main.py)"]
+    API <--> DB[("checkpoints.db")]
+    API --> R["router"]
 
-    API --> START(["START"])
-    START --> ROUTER["router_node: Extract ticker and as_of_date"]
+    R -->|"Ambiguous"| H["hitl_clarify (interrupt)"]
+    H --> R
 
-    ROUTER -->|"Ambiguous or missing ticker"| INT{{"HITL Interrupt: interrupt_before hitl_clarify"}}
-    INT -->|"User clarification via /resume"| HITL["hitl_clarify_node"]
-    HITL --> ROUTER
+    R -->|"Clear ticker"| P["planner"]
+    P -->|"Send()"| Q["quant_subgraph (Pandas)"]
+    P -->|"Send()"| N["news_subgraph (anti-lookahead)"]
 
-    ROUTER -->|"Clear ticker"| PLANNER["planner_node: Create quant and news SubTasks"]
+    Q --> S["synthesizer (Gemini / OpenAI)"]
+    N --> S
 
-    PLANNER -->|"Send() fan-out"| Q_SUB
-    PLANNER -->|"Send() fan-out"| N_SUB
-
-    subgraph Q_SUB ["quant_subgraph (deterministic Pandas)"]
-        QF["fetch_fundamentals (mock / yfinance, period_end <= as_of_date)"] --> QM["compute_metrics (Growth, Margins, TTM EPS, P/E)"]
-    end
-
-    subgraph N_SUB ["news_subgraph (anti-lookahead)"]
-        NF["fetch_news (mock / yfinance)"] --> NFILT["filter_and_cite_news (published_date <= as_of_date)"]
-    end
-
-    Q_SUB -->|"operator.add merge"| SYNTH["synthesizer_node (Gemini / OpenAI)"]
-    N_SUB -->|"operator.add merge"| SYNTH
-
-    SYNTH --> AUDIT["auditor_node: Citations, lookahead and math checks"]
-
-    AUDIT -->|"Pass or max retries (2)"| DONE(["END"])
-    AUDIT -.->|"Targeted retry: missing quant"| Q_SUB
-    AUDIT -.->|"Targeted retry: lookahead leak"| N_SUB
-    AUDIT -.->|"Targeted retry: citation / math"| SYNTH
-
-    ROUTER -.->|"Optional refinement"| LLM["LLM Provider (Gemini / OpenAI)"]
-    SYNTH -.-> LLM
+    S --> A["auditor"]
+    A -.->|"Retry (max 2)"| S
+    A -.->|"Retry"| Q
+    A -.->|"Retry"| N
+    A -->|"Pass"| E(["END"])
 ```
 
 ## Project Structure
