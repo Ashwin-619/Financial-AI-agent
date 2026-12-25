@@ -6,6 +6,9 @@ import operator
 from typing import Annotated, Literal, Optional, TypedDict
 
 
+def _keep_latest(current: Optional[str], update: Optional[str]) -> Optional[str]:
+    return update if update is not None else current
+
 class Citation(TypedDict):
     """Atomic evidence citation produced by quant or news subgraphs."""
 
@@ -37,8 +40,8 @@ class AgentState(TypedDict, total=False):
     """
 
     query: str
-    ticker: Optional[str]
-    as_of_date: str
+    ticker: Annotated[Optional[str], _keep_latest]
+    as_of_date: Annotated[str, _keep_latest]
     llm_provider: Optional[str]
     llm_model: Optional[str]
 

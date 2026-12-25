@@ -127,7 +127,7 @@ async def health() -> dict[str, Any]:
         "status": "ok",
         "llm_provider": provider,
         "llm_model": model,
-        "data_mode": os.getenv("DATA_MODE", "mock"),
+        "data_source": "yfinance",
         "checkpoint_db": os.getenv("CHECKPOINT_DB", DEFAULT_CHECKPOINT_DB),
     }
 

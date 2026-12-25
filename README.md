@@ -42,7 +42,7 @@ flowchart TD
 | File | Purpose |
 | --- | --- |
 | `state.py` | `AgentState`, `Citation`, and `SubTask` TypedDicts with `operator.add` reducers |
-| `subgraphs.py` | Compiled `quant_subgraph` (Pandas + mock/`yfinance` adapter) and `news_subgraph` (anti-lookahead filter) |
+| `subgraphs.py` | Compiled `quant_subgraph` (Pandas + `yfinance`) and `news_subgraph` (anti-lookahead filter) |
 | `nodes.py` | `router_node`, `hitl_clarify_node`, `planner_node`, `synthesizer_node`, `auditor_node`, and Gemini/OpenAI LLM config |
 | `graph.py` | LangGraph topology, `Send()` fan-out/targeted retry, `SqliteSaver`, and `interrupt_before=["hitl_clarify"]` |
 | `main.py` | FastAPI backend (`GET /health`, `POST /analyze` SSE, `POST /resume` SSE) using `AsyncSqliteSaver` |
@@ -74,9 +74,6 @@ cp .env.example .env
 Edit `.env` with your API key:
 
 ```env
-# "mock" (offline sample data for AAPL, MSFT, NVDA, GOOGL) or "yfinance" (falls back to mock on error)
-DATA_MODE=mock
-
 # Local SQLite checkpoint database path
 CHECKPOINT_DB=checkpoints.db
 
@@ -153,7 +150,6 @@ curl -N -X POST http://127.0.0.1:8000/resume \
 | `error` | Runtime or configuration error |
 | `done` | Stream closed |
 
-## Data Sources
+## Data Source
 
-- **`DATA_MODE=mock`** (default): Deterministic quarterly fundamentals and news (including future-dated items to demonstrate anti-lookahead filtering) for `AAPL`, `MSFT`, `NVDA`, and `GOOGL`.
-- **`DATA_MODE=yfinance`**: Fetches live quarterly statements, price history, and news via `yfinance`, automatically falling back to mock data if unavailable or rate-limited.
+- Uses live quarterly income statements, historical prices, and news fetched via **`yfinance`**, with strict `<= as_of_date` anti-lookahead filtering.

@@ -57,6 +57,25 @@ def resolve_llm_config(
     raise ValueError(f"Unsupported LLM_PROVIDER: {chosen!r}. Use 'gemini' or 'openai'.")
 
 
+def _extract_response_text(content: Any) -> str:
+    """Extract plain text from string or structured content-block LLM responses."""
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        parts: list[str] = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                # Skip thinking/metadata blocks; keep only text content
+                if block.get("type") == "text" and isinstance(block.get("text"), str):
+                    parts.append(block["text"])
+                elif "type" not in block and isinstance(block.get("text"), str):
+                    parts.append(block["text"])
+        return "\n".join(parts).strip()
+    return str(content)
+
+
 def _invoke_llm(
     prompt: str,
     provider: str | None = None,
@@ -82,7 +101,7 @@ def _invoke_llm(
         llm = ChatOpenAI(model=resolved_model, temperature=0)
 
     response = llm.invoke(prompt)
-    return str(response.content)
+    return _extract_response_text(response.content)
 
 
 def _extract_date(text: str) -> str | None:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from datetime import date
 from typing import Any, Iterator
 
@@ -20,7 +21,7 @@ import streamlit as st
 DEFAULT_API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
 
 MODEL_OPTIONS: dict[str, list[str]] = {
-    "gemini": ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"],
+    "gemini": ["gemini-3.5-flash-lite"],
     "openai": ["gpt-4o-mini", "gpt-4.1-mini"],
 }
 
@@ -68,7 +69,7 @@ def check_health(api_url: str) -> tuple[bool, str]:
         return (
             True,
             f"Connected (llm={data.get('llm_provider')}:{data.get('llm_model')}, "
-            f"data_mode={data.get('data_mode')})",
+            f"data_source={data.get('data_source')})",
         )
     except requests.RequestException as exc:
         return False, f"Unreachable: {exc}"
@@ -279,6 +280,14 @@ def render_hitl_panel(api_url: str) -> None:
         st.rerun()
 
 
+def _escape_dollars_for_markdown(text: str) -> str:
+    """Escape unescaped `$` outside code spans so Streamlit doesn't parse currency as LaTeX math."""
+    segments = re.split(r"(```[\s\S]*?```|`[^`\n]*`)", text)
+    for i in range(0, len(segments), 2):
+        segments[i] = re.sub(r"(?<!\\)\$", r"\\$", segments[i])
+    return "".join(segments)
+
+
 def render_result(result: dict[str, Any]) -> None:
     st.divider()
     st.subheader("Analysis Result")
@@ -297,7 +306,8 @@ def render_result(result: dict[str, Any]) -> None:
             with st.expander(f"Audit Issues ({len(issues)})", expanded=True):
                 for issue in issues:
                     st.write(f"- {issue}")
-        st.markdown(result.get("answer") or "_No analysis generated._")
+        answer = result.get("answer") or "_No analysis generated._"
+        st.markdown(_escape_dollars_for_markdown(answer))
 
     with tab_citations:
         citations = result.get("citations") or []
